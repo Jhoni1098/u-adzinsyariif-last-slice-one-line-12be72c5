@@ -1,29 +1,47 @@
 // Last Slice, One Line — entry program.
+// Writes one line, in the voice of the last slice of pizza nobody took,
+// to /output/entry.txt. The gate: UTF-8 text, 1-140 characters, one line.
 //
-// Writes a single one-liner, spoken by the last slice of pizza left in
-// the box that nobody took, to /output/entry.txt. The competition gate
-// requires UTF-8 text of 1 to 140 characters, exactly one line, so the
-// program checks its own output against that gate before writing it.
+// The line is built from two beats — the setup (the promise made about the
+// slice) and the punch (what its life in the box actually became) — so the
+// turn of phrase lands at the very end, where a one-liner's punch belongs.
+
 import { mkdirSync, writeFileSync } from "node:fs";
 
-// The joke is built in two beats: the setup names the reason nobody
-// took the slice (the social rule about the last slice), and the punch
-// lands at the end, reframing the abandoned slice as undefeated.
 const SETUP =
-  "Nobody took me because nobody wants to be the guy who takes the last slice";
-const PUNCH = "so here I sit, cold, triangular, and undefeated by manners.";
+  "I've been 'tomorrow's lunch' since Tuesday. It's Friday, the box is my apartment now,";
+const PUNCH = "and the fridge light is my only fan.";
 
-const LINE = `${SETUP} — ${PUNCH}`;
+const OUTPUT_PATH = "/output/entry.txt";
+const MAX_CHARS = 140;
 
-// Enforce the kit's gate locally: 1-140 characters, one line, not blank.
-const chars = [...LINE].length;
-if (chars < 1 || chars > 140) {
-  throw new Error(`entry is ${chars} characters, outside the 1-140 gate`);
-}
-if (LINE.includes("\n") || LINE.trim().length === 0) {
-  throw new Error("entry must be exactly one non-blank line");
+// Join the beats with exactly one space and collapse any accidental
+// double spacing, so the emitted text is a single clean line.
+function composeLine(setup: string, punch: string): string {
+  return `${setup} ${punch}`.replace(/\s+/g, " ").trim();
 }
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", LINE, "utf8");
-console.log(`Wrote ${chars} characters to /output/entry.txt`);
+// Enforce every gate the scorer checks before anything is written:
+// 1-140 characters, not only whitespace, exactly one line, valid UTF-8.
+function gate(line: string): string {
+  const chars = [...line].length;
+  if (chars < 1 || chars > MAX_CHARS) {
+    throw new Error(`entry is ${chars} characters, must be 1-${MAX_CHARS}`);
+  }
+  if (line.trim().length === 0) {
+    throw new Error("entry must not be only whitespace");
+  }
+  if (/[\r\n]/.test(line)) {
+    throw new Error("entry must be exactly one line");
+  }
+  return line;
+}
+
+function main(): void {
+  const line = gate(composeLine(SETUP, PUNCH));
+  mkdirSync("/output", { recursive: true });
+  writeFileSync(OUTPUT_PATH, line, "utf8");
+  console.log(`wrote ${[...line].length} characters to ${OUTPUT_PATH}`);
+}
+
+main();
